@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: What would enhance your LeetHub experience?
+about: What would enhance your GitLeet experience?
 title: ''
 labels: ''
 assignees: ''

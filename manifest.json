@@ -19,7 +19,8 @@
   },
   "permissions": [
     "unlimitedStorage",
-    "storage"
+    "storage",
+    "notifications"
   ],
   "content_scripts": [
     {

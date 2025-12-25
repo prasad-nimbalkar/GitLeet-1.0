@@ -8,11 +8,11 @@ const localAuth = {
    * Initialize
    */
   init() {
-    this.KEY = 'leethub_token';
+    this.KEY = 'gitleet_token';
     this.ACCESS_TOKEN_URL = 'https://github.com/login/oauth/access_token';
     this.AUTHORIZATION_URL = 'https://github.com/login/oauth/authorize';
-    this.CLIENT_ID = (window.CLIENT_CONFIG && window.CLIENT_CONFIG.CLIENT_ID);
-    this.CLIENT_SECRET = (window.CLIENT_CONFIG && window.CLIENT_CONFIG.CLIENT_SECRET);
+    this.CLIENT_ID = undefined; // loaded from chrome.storage.local at runtime
+    this.CLIENT_SECRET = undefined; // loaded from chrome.storage.local at runtime
     this.REDIRECT_URL = 'https://github.com/';
     this.SCOPES = ['repo'];
   },
@@ -23,15 +23,29 @@ const localAuth = {
    * @param url The url containing the access code.
    */
   parseAccessCode(url) {
-    if (url.match(/\?error=(.+)/)) {
-      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-        var tab = tabs[0];
-        chrome.tabs.remove(tab.id, function () {});
-      });
-    } else {
-      // eslint-disable-next-line
-      this.requestToken(url.match(/\?code=([\w\/\-]+)/)[1]);
-    }
+    const that = this;
+    // Load client config saved by oauth2.begin()
+    chrome.storage.local.get('CLIENT_CONFIG', data => {
+      const cfg = (data && data.CLIENT_CONFIG) || {};
+      that.CLIENT_ID = cfg.CLIENT_ID;
+      that.CLIENT_SECRET = cfg.CLIENT_SECRET;
+
+      const errorMatch = url.match(/[?&]error=([^&]+)/);
+      if (errorMatch) {
+        // inform background to close the tab and mark failure
+        chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
+        return;
+      }
+
+      const codeMatch = url.match(/[?&]code=([^&]+)/);
+      if (!codeMatch) {
+        chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
+        return;
+      }
+
+      const code = codeMatch[1];
+      that.requestToken(code);
+    });
   },
 
   /**
@@ -41,26 +55,31 @@ const localAuth = {
    */
   requestToken(code) {
     const that = this;
-    const data = new FormData();
-    data.append('client_id', this.CLIENT_ID);
-    data.append('client_secret', this.CLIENT_SECRET);
-    data.append('code', code);
 
-    const xhr = new XMLHttpRequest();
-    xhr.addEventListener('readystatechange', function () {
-      if (xhr.readyState === 4) {
-        if (xhr.status === 200) {
-          that.finish(xhr.responseText.match(/access_token=([^&]*)/)[1]);
+    // Use fetch to request access token, prefer JSON response
+    const body = `client_id=${encodeURIComponent(this.CLIENT_ID || '')}&client_secret=${encodeURIComponent(
+      this.CLIENT_SECRET || ''
+    )}&code=${encodeURIComponent(code)}`;
+
+    fetch(this.ACCESS_TOKEN_URL, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body,
+    })
+      .then(res => res.json())
+      .then(json => {
+        if (json && json.access_token) {
+          that.finish(json.access_token);
         } else {
-          chrome.runtime.sendMessage({
-            closeWebPage: true,
-            isSuccess: false,
-          });
+          chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
         }
-      }
-    });
-    xhr.open('POST', this.ACCESS_TOKEN_URL, true);
-    xhr.send(data);
+      })
+      .catch(() => {
+        chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
+      });
   },
 
   /**
@@ -69,28 +88,31 @@ const localAuth = {
    * @param token The OAuth2 token given to the application from the provider.
    */
   finish(token) {
-    /* Get username */
-    // To validate user, load user object from GitHub.
+    const that = this;
     const AUTHENTICATION_URL = 'https://api.github.com/user';
 
-    const xhr = new XMLHttpRequest();
-    xhr.addEventListener('readystatechange', function () {
-      if (xhr.readyState === 4) {
-        if (xhr.status === 200) {
-          const username = JSON.parse(xhr.responseText).login;
+    fetch(AUTHENTICATION_URL, { headers: { Authorization: `token ${token}` } })
+      .then(res => {
+        if (!res.ok) throw new Error('user fetch failed');
+        return res.json();
+      })
+      .then(user => {
+        const username = user && user.login;
+        if (username) {
           chrome.runtime.sendMessage({
             closeWebPage: true,
             isSuccess: true,
             token,
             username,
-            KEY: this.KEY,
+            KEY: that.KEY,
           });
+        } else {
+          chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
         }
-      }
-    });
-    xhr.open('GET', AUTHENTICATION_URL, true);
-    xhr.setRequestHeader('Authorization', `token ${token}`);
-    xhr.send();
+      })
+      .catch(() => {
+        chrome.runtime.sendMessage({ closeWebPage: true, isSuccess: false });
+      });
   },
 };
 
@@ -99,8 +121,8 @@ const link = window.location.href;
 
 /* Check for open pipe */
 if (window.location.host === 'github.com') {
-  chrome.storage.local.get('pipe_leethub', data => {
-    if (data && data.pipe_leethub) {
+  chrome.storage.local.get('pipe_gitleet', data => {
+    if (data && data.pipe_gitleet) {
       localAuth.parseAccessCode(link);
     }
   });

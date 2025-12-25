@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-unused-vars
 const oAuth2 = (() => {
   const AUTHORIZATION_URL = 'https://github.com/login/oauth/authorize';
-  const CLIENT_ID = (window.CLIENT_CONFIG && window.CLIENT_CONFIG.CLIENT_ID) || '0114dd35b156d4729fac';
+  const CLIENT_ID = (window.CLIENT_CONFIG && window.CLIENT_CONFIG.CLIENT_ID);
   const REDIRECT_URL = 'https://github.com/';
   const SCOPES = ['repo'];
 
@@ -10,7 +10,9 @@ const oAuth2 = (() => {
       const scopeParam = encodeURIComponent(SCOPES.join(' '));
       const url = `${AUTHORIZATION_URL}?client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URL}&scope=${scopeParam}`;
 
-      chrome.storage.local.set({ pipe_leethub: true }, () => {
+      // Persist any runtime CLIENT_CONFIG so content scripts can read it after redirect
+      const cfg = (window.CLIENT_CONFIG && window.CLIENT_CONFIG) || {};
+      chrome.storage.local.set({ CLIENT_CONFIG: cfg, pipe_gitleet: true }, () => {
         chrome.tabs.create({ url, active: true }, () => {});
       });
     },

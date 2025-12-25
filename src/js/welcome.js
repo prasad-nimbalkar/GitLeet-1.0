@@ -49,9 +49,9 @@ const statusCode = (res, status, name) => {
       /* Change mode type to commit */
       chrome.storage.local.set({ mode_type: 'commit' }, () => {
         $('#error').hide();
-        $('#success').html(
-          `Successfully created <a target="blank" href="${res.html_url}">${name}</a>. Start <a href="https://leetcode.com">LeetCoding</a> or <a href="https://leetcode.cn">力扣</a>!`,
-        );
+          $('#success').html(
+            `Successfully created <a target="blank" href="${res.html_url}">${name}</a>. Start <a href="https://leetcode.com">LeetCoding</a> or <a href="https://leetcode.cn">力扣</a>!`,
+          );
         $('#success').show();
         $('#unlink').show();
         /* Show new layout */
@@ -59,7 +59,7 @@ const statusCode = (res, status, name) => {
         document.getElementById('commit_mode').style.display = 'inherit';
       });
       /* Set Repo Hook */
-      chrome.storage.local.set({ leethub_hook: res.full_name }, () => {
+      chrome.storage.local.set({ gitleet_hook: res.full_name }, () => {
         console.log('Successfully set new repo hook');
       });
 
@@ -74,7 +74,7 @@ const createRepo = (token, name) => {
     private: true,
     auto_init: true,
     description:
-      'Collection of LeetCode questions to ace the coding interview! - Created using [LeetHub-3.0](https://github.com/raphaelheinz/LeetHub-3.0)',
+      'Collection of LeetCode questions to ace the coding interview! - Created using [GitLeet-1.0](https://github.com/prasad-nimbalkar/GitLeet-1.0)',
   };
   data = JSON.stringify(data);
 
@@ -98,7 +98,7 @@ const linkStatusCode = (status, name) => {
     case 301:
       $('#success').hide();
       $('#error').html(
-        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to LeetHub. <br> This repository has been moved permenantly. Try creating a new one.`,
+        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to GitLeet. <br> This repository has been moved permenantly. Try creating a new one.`,
       );
       $('#error').show();
       break;
@@ -106,7 +106,7 @@ const linkStatusCode = (status, name) => {
     case 403:
       $('#success').hide();
       $('#error').html(
-        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to LeetHub. <br> Forbidden action. Please make sure you have the right access to this repository.`,
+        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to GitLeet. <br> Forbidden action. Please make sure you have the right access to this repository.`,
       );
       $('#error').show();
       break;
@@ -114,7 +114,7 @@ const linkStatusCode = (status, name) => {
     case 404:
       $('#success').hide();
       $('#error').html(
-        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to LeetHub. <br> Resource not found. Make sure you enter the right repository name.`,
+        `Error linking <a target="blank" href="${`https://github.com/${name}`}">${name}</a> to GitLeet. <br> Resource not found. Make sure you enter the right repository name.`,
       );
       $('#error').show();
       break;
@@ -142,8 +142,8 @@ $('#type').change(function () {
 
 /* Load repositories from GitHub */
 function loadRepositories() {
-  chrome.storage.local.get('leethub_token', data => {
-    const token = data.leethub_token;
+  chrome.storage.local.get('gitleet_token', data => {
+    const token = data.gitleet_token;
 
     let repos = [];
     let page = 1;
@@ -212,10 +212,10 @@ const linkRepo = (token, name) => {
           // unable to gain access to repo in commit mode. Must switch to hook mode.
           /* Set mode type to hook */
           chrome.storage.local.set({ mode_type: 'hook' }, () => {
-            console.log(`Error linking ${name} to LeetHub`);
+            console.log(`Error linking ${name} to GitLeet`);
           });
           /* Set Repo Hook to NONE */
-          chrome.storage.local.set({ leethub_hook: null }, () => {
+          chrome.storage.local.set({ gitleet_hook: null }, () => {
             console.log('Defaulted repo hook to NONE');
           });
 
@@ -228,14 +228,14 @@ const linkRepo = (token, name) => {
           chrome.storage.local.set({ mode_type: 'commit', repo: res.html_url }, () => {
             $('#error').hide();
             $('#success').html(
-              `Successfully linked <a target="blank" href="${res.html_url}">${name}</a> to LeetHub. Start <a href="http://leetcode.com">LeetCoding</a> now!`,
+                  `Successfully linked <a target="blank" href="${res.html_url}">${name}</a> to GitLeet. Start <a href="http://leetcode.com">LeetCoding</a> now!`,
             );
             $('#success').show();
             $('#unlink').show();
           });
           /* Set Repo Hook */
           chrome.storage.local
-            .set({ leethub_hook: res.full_name })
+            .set({ gitleet_hook: res.full_name })
             .then(() => {
               console.log('Successfully set new repo hook');
               return chrome.storage.local.get('stats');
@@ -271,7 +271,7 @@ const unlinkRepo = () => {
     console.log(`Unlinking repo`);
   });
   /* Set Repo Hook to NONE */
-  chrome.storage.local.set({ leethub_hook: null }, () => {
+  chrome.storage.local.set({ gitleet_hook: null }, () => {
     console.log('Setting repo hook to NONE');
   });
 
@@ -314,24 +314,24 @@ $('#hook_button').on('click', () => {
       - step 3: if (1), POST request to repoName (iff option = create new repo) ; else display error message.
       - step 4: if proceed from 3, hide hook_mode and display commit_mode (show stats e.g: files pushed/questions-solved/leaderboard)
     */
-    chrome.storage.local.get('leethub_token', data => {
-      const token = data.leethub_token;
+    chrome.storage.local.get('gitleet_token', data => {
+      const token = data.gitleet_token;
       if (token === null || token === undefined) {
         /* Not authorized yet. */
         $('#error').text(
-          'Authorization error - Grant LeetHub access to your GitHub account to continue (launch extension to proceed)',
+          'Authorization error - Grant GitLeet access to your GitHub account to continue (launch extension to proceed)',
         );
         $('#error').show();
         $('#success').hide();
       } else if (option() === 'new') {
         createRepo(token, repositoryName());
       } else {
-        chrome.storage.local.get('leethub_username', data2 => {
-          const username = data2.leethub_username;
+          chrome.storage.local.get('gitleet_username', data2 => {
+            const username = data2.gitleet_username;
           if (!username) {
             /* Improper authorization. */
             $('#error').text(
-              'Improper Authorization error - Grant LeetHub access to your GitHub account to continue (launch extension to proceed)',
+              'Improper Authorization error - Grant GitLeet access to your GitHub account to continue (launch extension to proceed)',
             );
             $('#error').show();
             $('#success').hide();
@@ -353,8 +353,8 @@ $('#unlink a').on('click', () => {
 /* Add sync count behavior */
 $('#sync_counts').on('click', async () => {
   //Check if linked to repo
-  chrome.storage.local.get('leethub_hook', data => {
-    const hook = data.leethub_hook;
+  chrome.storage.local.get('gitleet_hook', data => {
+    const hook = data.gitleet_hook;
     if (!hook) {
       $('#error').text('No repository linked - Please link a repository to sync counts!');
       $('#error').show();
@@ -373,27 +373,27 @@ $('#sync_counts').on('click', async () => {
   stats.shas = {};
 
   //Get problems solved count from linked repo
-  const repo = await chrome.storage.local.get('leethub_hook').then(({ leethub_hook }) => {
-    if (leethub_hook == null) {
+  const repo = await chrome.storage.local.get('gitleet_hook').then(({ gitleet_hook }) => {
+    if (gitleet_hook == null) {
       $('#error').text('No repository linked - Please link a repository to sync counts!');
       $('#error').show();
       return;
     } else {
       $('#error').hide();
     }
-    return leethub_hook;
+    return gitleet_hook;
   });
 
   //Get token from storage
-  const token = await chrome.storage.local.get('leethub_token').then(({ leethub_token }) => {
-    if (leethub_token == null) {
-      $('#error').text('No token found - Please authorize LeetHub to access your GitHub account!');
+  const token = await chrome.storage.local.get('gitleet_token').then(({ gitleet_token }) => {
+    if (gitleet_token == null) {
+      $('#error').text('No token found - Please authorize GitLeet to access your GitHub account!');
       $('#error').show();
       return;
     } else {
       $('#error').hide();
     }
-    return leethub_token;
+    return gitleet_token;
   });
 
   // Fetch repository data using GitHub API
@@ -501,12 +501,12 @@ chrome.storage.local.get('mode_type', data => {
 
   if (mode && mode === 'commit') {
     /* Check if still access to repo */
-    chrome.storage.local.get('leethub_token', data2 => {
-      const token = data2.leethub_token;
+    chrome.storage.local.get('gitleet_token', data2 => {
+      const token = data2.gitleet_token;
       if (token === null || token === undefined) {
         /* Not authorized yet. */
         $('#error').text(
-          'Authorization error - Grant LeetHub access to your GitHub account to continue (click LeetHub extension on the top right to proceed)',
+          'Authorization error - Grant GitLeet access to your GitHub account to continue (click GitLeet extension on the top right to proceed)',
         );
         $('#error').show();
         $('#success').hide();
@@ -515,12 +515,12 @@ chrome.storage.local.get('mode_type', data => {
         document.getElementById('commit_mode').style.display = 'none';
       } else {
         /* Get access to repo */
-        chrome.storage.local.get('leethub_hook', repoName => {
-          const hook = repoName.leethub_hook;
+        chrome.storage.local.get('gitleet_hook', repoName => {
+          const hook = repoName.gitleet_hook;
           if (!hook) {
             /* Not authorized yet. */
             $('#error').text(
-              'Improper Authorization error - Grant LeetHub access to your GitHub account to continue (click LeetHub extension on the top right to proceed)',
+              'Improper Authorization error - Grant GitLeet access to your GitHub account to continue (click GitLeet extension on the top right to proceed)',
             );
             $('#error').show();
             $('#success').hide();

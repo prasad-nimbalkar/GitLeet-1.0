@@ -29,7 +29,7 @@ There's no easy way of accessing your leetcode problems in one place! Moreover, 
 ## Screenshot
 
 <h1 align="center">
-    <img src="assets/extension/*.png" alt="leetcode view" width="800">
+    <img src="assets/extension/1.png" alt="leetcode view" width="800">
 </h1>
 
 ## Supported Platforms
@@ -55,7 +55,32 @@ In the meantime, we have added a manual synchronization button next to notes ico
 
 ## Installation
 
->**In Dev Phase**
+<div align="center">
+    <a href="https://chromewebstore.google.com/u/1/detail/leethub-v3/kdkgpjpenaeoodajljkflmlnkoihkmda" rel="Download leetcode plugin">
+        <img src="https://embedsignage.com/wp-content/uploads/2016/04/embed-signage-chromeos-web-store-button.png" alt="Download leetcode plugin" width="300" />
+    </a>
+</div>
+
+1. **Chrome Web Store**
+
+    Install this plugin using Chrome Web Store. Please find the link above. This is the preferred way of installation. Updates are installed automatically.
+
+
+2. **(Optional) Manual installation**
+
+    You can also install the plugin manually. Please follow the steps below.
+
+    * Create your own OAuth app in GitHub (https://github.com/settings/applications/new) and store CLIENT_ID and CLIENT_SECRET confidentially
+        * Application name: [CUSTOM]
+        * Homepage URL: https://github.com/prasad-nimbalkar/GitLeet-1.0.git
+        * Authorization callback URL: https://github.com/
+    * Download the project ZIP (<a href="https://github.com/prasad-nimbalkar/GitLeet-1.0.git/releases">Releases</a>) or clone this repository
+    * Run ```npm run setup``` to install the developer dependencies
+    * Update CLIENT_ID and CLIENT_SECRET in ```src/js/config.js``` with your ids
+    * Go to <a href="chrome://extensions">chrome://extensions</a>
+    * Enable <a href="https://help.vocareum.com/en/articles/4590829-enable-developer-tools-for-your-browser">Developer mode</a> by toggling the switch on top right corner
+    * Click **"Load unpacked"**
+    * Select the entire LeetHub folder
 
 
 ## Setup

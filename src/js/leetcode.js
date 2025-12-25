@@ -172,9 +172,9 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
     return;
   }
 
-  const { leethub_token, leethub_hook, stats } = await chrome.storage.local.get([
-    'leethub_token',
-    'leethub_hook',
+  const { gitleet_token, gitleet_hook, stats } = await chrome.storage.local.get([
+    'gitleet_token',
+    'gitleet_hook',
     'stats',
   ]);
 
@@ -183,8 +183,8 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
 
   try {
     const { content, sha } = await getUpdatedData(
-      leethub_token,
-      leethub_hook,
+      gitleet_token,
+      gitleet_hook,
       '',
       readmeFilename,
       false
@@ -197,8 +197,8 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
     if (err.message === '404') {
       const initialContent = btoa(unescape(encodeURIComponent(defaultRepoReadme)));
       const uploadResponse = await upload(
-        leethub_token,
-        leethub_hook,
+        gitleet_token,
+        gitleet_hook,
         initialContent,
         '',
         readmeFilename,
@@ -219,7 +219,7 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
   }
 
   for (const topic of topicTags) {
-    readme = await appendProblemToReadme(topic.name, readme, leethub_hook, problemName);
+    readme = await appendProblemToReadme(topic.name, readme, gitleet_hook, problemName);
   }
 
   readme = sortTopicsInReadme(readme);
@@ -227,8 +227,8 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
   const encodedReadme = btoa(unescape(encodeURIComponent(readme)));
   try {
     return await upload(
-      leethub_token,
-      leethub_hook,
+      gitleet_token,
+      gitleet_hook,
       encodedReadme,
       '',
       readmeFilename,
@@ -242,15 +242,15 @@ async function updateReadmeTopicTagsWithProblem(topicTags, problemName) {
       // Handle 409 Conflict by fetching the latest SHA and retrying
       console.log(`Conflict detected for ${readmeFilename}. Fetching latest SHA...`);
       const { sha: latestSha } = await getUpdatedData(
-        leethub_token,
-        leethub_hook,
+        gitleet_token,
+        gitleet_hook,
         '',
         readmeFilename,
         false
       );
       return upload(
-        leethub_token,
-        leethub_hook,
+        gitleet_token,
+        gitleet_hook,
         encodedReadme,
         '',
         readmeFilename,
@@ -434,98 +434,98 @@ function uploadGit(
   let useDifficultyFolder = false;
   let useLanguageFolder = false;
 
-  return chrome.storage.local
-    .get('leethub_token')
-    .then(({ leethub_token }) => {
-      token = leethub_token;
-      if (leethub_token == undefined) {
-        throw new Error('leethub token is undefined');
-      }
-      return chrome.storage.local.get('mode_type');
-    })
-    .then(({ mode_type }) => {
-      if (mode_type !== 'commit') {
-        throw new Error('leethub mode is not commit');
-      }
-      return chrome.storage.local.get('leethub_hook');
-    })
-    .then(({ leethub_hook }) => {
-      hook = leethub_hook;
-      if (!hook) {
-        throw new Error('leethub hook not defined');
-      }
-      return chrome.storage.local.get('useDifficultyFolder');
-    })
-    .then(result => {
-      useDifficultyFolder = result.useDifficultyFolder || false;
-      return chrome.storage.local.get('useLanguageFolder');
-    })
-    .then(result => {
-      useLanguageFolder = result.useLanguageFolder || false;
-      return chrome.storage.local.get('stats');
-    })
-    .then(({ stats }) => {
-      if (action === 'upload') {
-        /* Get SHA, if it exists */
-        const sha = stats?.shas?.[problemName]?.[fileName] ?? '';
-
-        return upload(
-          token,
-          hook,
-          code,
-          problemName,
-          fileName,
-          sha,
-          commitMsg,
-          cb,
-          useDifficultyFolder,
-          useLanguageFolder,
-        );
-      } else if (action === 'update') {
-        return update(
-          token,
-          hook,
-          code,
-          problemName,
-          fileName,
-          commitMsg,
-          shouldPrependDiscussionPosts,
-          cb,
-          useDifficultyFolder,
-          useLanguageFolder,
-        );
-      }
-    })
-    .catch(err => {
-      if (err.message === '409') {
-        return getUpdatedData(
-          token,
-          hook,
-          problemName,
-          fileName,
-          useDifficultyFolder,
-          useLanguageFolder,
-        );
-      } else {
-        throw err;
-      }
-    })
-    .then(data =>
-      data != null
-        ? upload(
+    return chrome.storage.local
+      .get('gitleet_token')
+      .then(({ gitleet_token }) => {
+        token = gitleet_token;
+        if (gitleet_token == undefined) {
+          throw new Error('gitleet token is undefined');
+        }
+        return chrome.storage.local.get('mode_type');
+      })
+      .then(({ mode_type }) => {
+        if (mode_type !== 'commit') {
+          throw new Error('gitleet mode is not commit');
+        }
+        return chrome.storage.local.get('gitleet_hook');
+      })
+      .then(({ gitleet_hook }) => {
+        hook = gitleet_hook;
+        if (!hook) {
+          throw new Error('gitleet hook not defined');
+        }
+        return chrome.storage.local.get('useDifficultyFolder');
+      })
+      .then(result => {
+        useDifficultyFolder = result.useDifficultyFolder || false;
+        return chrome.storage.local.get('useLanguageFolder');
+      })
+      .then(result => {
+        useLanguageFolder = result.useLanguageFolder || false;
+        return chrome.storage.local.get('stats');
+      })
+      .then(({ stats }) => {
+        if (action === 'upload') {
+          /* Get SHA, if it exists */
+          const sha = stats?.shas?.[problemName]?.[fileName] ?? '';
+          return upload(
             token,
             hook,
             code,
             problemName,
             fileName,
-            data.sha,
+            sha,
             commitMsg,
             cb,
             useDifficultyFolder,
             useLanguageFolder,
-          )
-        : undefined,
-    );
+          );
+        } else if (action === 'update') {
+          return update(
+            token,
+            hook,
+            code,
+            problemName,
+            fileName,
+            commitMsg,
+            shouldPrependDiscussionPosts,
+            cb,
+            useDifficultyFolder,
+            useLanguageFolder,
+          );
+        }
+      })
+      .catch(err => {
+        if (err.message === '409') {
+          return getUpdatedData(
+            token,
+            hook,
+            problemName,
+            fileName,
+            useDifficultyFolder,
+            useLanguageFolder,
+          );
+        } else {
+          throw err;
+        }
+      })
+      .then(data =>
+        data != null
+          ? upload(
+              token,
+              hook,
+              code,
+              problemName,
+              fileName,
+              data.sha,
+              commitMsg,
+              cb,
+              useDifficultyFolder,
+              useLanguageFolder,
+            )
+          : undefined,
+      );
+
 }
 
 /* Gets updated GitHub data for the specific file in repo in question */
@@ -602,7 +602,7 @@ function addLeadingZeros(title) {
 }
 
 function formatStats(time, timePercentile, space, spacePercentile) {
-  return `Time: ${time} (${timePercentile}%), Space: ${space} (${spacePercentile}%) - LeetHub`;
+  return `Time: ${time} (${timePercentile}%), Space: ${space} (${spacePercentile}%) - GitLeet`;
 }
 
 function getGitIcon() {
@@ -704,8 +704,8 @@ document.addEventListener('click', event => {
 });
 
 function LeetCodeV1() {
-  this.progressSpinnerElementId = 'leethub_progress_elem';
-  this.progressSpinnerElementClass = 'leethub_progress';
+  this.progressSpinnerElementId = 'gitleet_progress_elem';
+  this.progressSpinnerElementClass = 'gitleet_progress';
   this.injectSpinnerStyle();
 }
 LeetCodeV1.prototype.init = async function () {};
@@ -782,7 +782,7 @@ LeetCodeV1.prototype.findAndUploadCode = function (
               slicedText.indexOf("'") + 1,
               slicedText.lastIndexOf("'"),
             );
-            commitMsg = `Time: ${resultRuntime}, Memory: ${resultMemory} - LeetHub`;
+            commitMsg = `Time: ${resultRuntime}, Memory: ${resultMemory} - GitLeet`;
           }
           if (code != null) {
             return uploadGit(
@@ -917,7 +917,7 @@ LeetCodeV1.prototype.parseStats = function () {
   const space = probStats[2].textContent;
   const spacePercentile = probStats[3].textContent;
 
-  return `Time: ${time} (${timePercentile}), Space: ${space} (${spacePercentile}) - LeetHub`;
+  return `Time: ${time} (${timePercentile}), Space: ${space} (${spacePercentile}) - GitLeet`;
 };
 /* Parser function for the question, question title, question difficulty, and tags */
 LeetCodeV1.prototype.parseQuestion = function () {
@@ -970,10 +970,10 @@ LeetCodeV1.prototype.parseQuestion = function () {
 /* Injects a spinner on left side to the "Run Code" button */
 LeetCodeV1.prototype.startSpinner = function () {
   try {
-    let elem = document.getElementById('leethub_progress_anchor_element');
+    let elem = document.getElementById('gitleet_progress_anchor_element');
     if (!elem) {
       elem = document.createElement('span');
-      elem.id = 'leethub_progress_anchor_element';
+      elem.id = 'gitleet_progress_anchor_element';
       elem.style = 'margin-right: 20px;padding-top: 2px;';
     }
     elem.innerHTML = `<div id="${this.progressSpinnerElementId}" class="${this.progressSpinnerElementClass}"></div>`;
@@ -1013,7 +1013,7 @@ LeetCodeV1.prototype.insertToAnchorElement = function (elem) {
     }
   }
 };
-/* Creates a ✔️ tick mark before "Run Code" button signaling LeetHub has done its job */
+/* Creates a ✔️ tick mark before "Run Code" button signaling GitLeet has done its job */
 LeetCodeV1.prototype.markUploaded = function () {
   const elem = document.getElementById(this.progressSpinnerElementId);
   if (elem) {
@@ -1034,8 +1034,8 @@ LeetCodeV1.prototype.markUploadFailed = function () {
 
 function LeetCodeV2() {
   this.submissionData;
-  this.progressSpinnerElementId = 'leethub_progress_elem';
-  this.progressSpinnerElementClass = 'leethub_progress';
+  this.progressSpinnerElementId = 'gitleet_progress_elem';
+  this.progressSpinnerElementClass = 'gitleet_progress';
   this.injectSpinnerStyle();
 }
 LeetCodeV2.prototype.init = async function () {
@@ -1112,7 +1112,7 @@ query submissionDetails($submissionId: ID!) {
   )
     .then(res => res.json())
     .then(res => (isCN ? res.data.submissionDetail : res.data.submissionDetails));
-  console.info('LeetHub:', { submissionDetailsData });
+  console.info('GitLeet:', { submissionDetailsData });
   this.submissionData = submissionDetailsData;
 
   const questionDetailsQuery = {
@@ -1308,10 +1308,10 @@ LeetCodeV2.prototype.parseDifficulty = function () {
   return 'unknown';
 };
 LeetCodeV2.prototype.startSpinner = function () {
-  let elem = document.getElementById('leethub_progress_anchor_element');
+  let elem = document.getElementById('gitleet_progress_anchor_element');
   if (!elem) {
     elem = document.createElement('span');
-    elem.id = 'leethub_progress_anchor_element';
+    elem.id = 'gitleet_progress_anchor_element';
     elem.style = 'margin-right: 20px;padding-top: 2px;';
   }
   elem.innerHTML = `<div id="${this.progressSpinnerElementId}" class="${this.progressSpinnerElementClass}"></div>`;
@@ -1416,11 +1416,11 @@ LeetCodeV2.prototype.addUrlChangeListener = function () {
 /* Sync to local storage */
 chrome.storage.local.get('isSync', data => {
   const keys = [
-    'leethub_token',
-    'leethub_username',
-    'pipe_leethub',
+    'gitleet_token',
+    'gitleet_username',
+    'pipe_gitleet',
     'stats',
-    'leethub_hook',
+    'gitleet_hook',
     'mode_type',
     'custom_commit_message',
   ];
@@ -1431,10 +1431,10 @@ chrome.storage.local.get('isSync', data => {
       });
     });
     chrome.storage.local.set({ isSync: true }, _ => {
-      console.log('LeetHub Synced to local values');
+      console.log('GitLeet Synced to local values');
     });
   } else {
-    console.log('LeetHub Local storage already synced!');
+    console.log('GitLeet Local storage already synced!');
   }
 });
 
@@ -1517,7 +1517,7 @@ const loader = (leetCode, suffix) => {
         date: getTodaysDate(),
         problemTopic: probStats.problemTopic,
       };
-      const probStatsCommitMsg = `Time: ${probStats.time} (${probStats.timePercentile}%), Space: ${probStats.space} (${probStats.spacePercentile}%) - LeetHub`; // default commit
+      const probStatsCommitMsg = `Time: ${probStats.time} (${probStats.timePercentile}%), Space: ${probStats.space} (${probStats.spacePercentile}%) - GitLeet`; // default commit
       const commitMsg = (await getCustomCommitMessage(problemContext)) || probStatsCommitMsg;
 
       const { useTimestampFilename = false } =
